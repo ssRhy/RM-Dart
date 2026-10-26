@@ -3654,7 +3654,6 @@ static void prvCheckTasksWaitingTermination( void )
 		#else
 		{
 			pucEndOfStack = ( uint8_t * ) pxTCB->pxEndOfStack;
-		}
 		#endif
 
 		uxReturn = ( UBaseType_t ) prvTaskCheckFreeStackSpace( pucEndOfStack );
