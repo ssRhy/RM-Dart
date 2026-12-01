@@ -21,6 +21,7 @@
 #if (CHASSIS_TYPE == DART_CHASSIS) && (DART_BOARD_TYPE == DART_BOARD_SHOOT || DART_BOARD_TYPE == DART_BOARD_MAIN)
 
 #include "robot_param.h"
+#include "dart_param_config.h"
 
 static Shoot_s shoot = {
   .move_flag = 0,
@@ -110,11 +111,11 @@ void DartShootObserver(void)
  * @param[in]      none
  * @retval         none
  */
-void DartShootReference(void) 
+void DartShootReference(void)
 {
-    shoot.motor_ref.motor_speed_ref_front = SHOOT_READY_SPEED_FRONT;
-    shoot.motor_ref.motor_speed_ref_mid = SHOOT_READY_SPEED_MID;
-    shoot.motor_ref.motor_speed_ref_rear = SHOOT_READY_SPEED_REAR;
+    shoot.motor_ref.motor_speed_ref_front = DART_PARAM_CONFIG.shoot_speed_front;
+    shoot.motor_ref.motor_speed_ref_mid = DART_PARAM_CONFIG.shoot_speed_mid;
+    shoot.motor_ref.motor_speed_ref_rear = DART_PARAM_CONFIG.shoot_speed_rear;
 }
 
 /*-------------------- Console --------------------*/

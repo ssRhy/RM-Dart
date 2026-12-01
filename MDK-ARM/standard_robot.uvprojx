@@ -3746,6 +3746,11 @@
               <FileType>1</FileType>
               <FilePath>..\application\dart\dart_trans.c</FilePath>
             </File>
+            <File>
+              <FileName>dart_param_config.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\application\dart\dart_param_config.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

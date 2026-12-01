@@ -31,6 +31,7 @@
 #define PID_DEBUG_DATA_RECEIVE_ID  ((uint8_t)0x02)
 #define VIRTUAL_RC_DATA_RECEIVE_ID ((uint8_t)0x03)
 #define DART_TRANS_ANGLE_TEST_RECEIVE_ID ((uint8_t)0x04)
+#define DART_PARAM_CONFIG_RECEIVE_ID ((uint8_t)0x05)
 
 #define DART_TRANS_TEST_CMD_STOP      ((uint8_t)0x00)
 #define DART_TRANS_TEST_CMD_RESERVED  ((uint8_t)0x01)

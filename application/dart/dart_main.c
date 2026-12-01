@@ -24,6 +24,7 @@
 
 #include "dart_main.h"
 #include "dart_shoot.h"
+#include "dart_param_config.h"
 #include "robot_param.h"
 #include "remote_control.h"
 #include "usb_task.h"
@@ -224,10 +225,21 @@ static void DartTransTestUpdateCycle(void)
  */
 void DartMainInit(void)
 {
+    // 初始化参数配置模块
+    DartParamConfigInit();
+
     /* ----- Chassis（ID1，M6020） ----- */
     MotorInit(&DART.chassis_motor, 1, 1, DJI_M6020, CHASSIS_DIRECTION, 1.0f, 0);
-    const fp32 pid_chassis_angle[3] = {CHASSIS_ANGEL_PID_KP, CHASSIS_ANGEL_PID_KI, CHASSIS_ANGEL_PID_KD};
-    const fp32 pid_chassis_speed[3] = {CHASSIS_SPEED_PID_KP, CHASSIS_SPEED_PID_KI, CHASSIS_SPEED_PID_KD};
+    const fp32 pid_chassis_angle[3] = {
+        DART_PARAM_CONFIG.chassis_angel_pid_kp,
+        DART_PARAM_CONFIG.chassis_angel_pid_ki,
+        DART_PARAM_CONFIG.chassis_angel_pid_kd
+    };
+    const fp32 pid_chassis_speed[3] = {
+        DART_PARAM_CONFIG.chassis_speed_pid_kp,
+        DART_PARAM_CONFIG.chassis_speed_pid_ki,
+        DART_PARAM_CONFIG.chassis_speed_pid_kd
+    };
     PID_init(&DART.chassis_angle_pid, PID_POSITION, pid_chassis_angle, CHASSIS_ANGEL_PID_MAX_OUT, CHASSIS_ANGEL_PID_MAX_IOUT);
     PID_init(&DART.chassis_speed_pid, PID_POSITION, pid_chassis_speed, CHASSIS_PID_MAX_OUT, CHASSIS_PID_MAX_IOUT);
     DART.chassis_last_time = osKernelSysTick() - CHANGE_TIME - 1;
@@ -235,8 +247,16 @@ void DartMainInit(void)
 
     /* ----- Feed（ID2，M2006） ----- */
     MotorInit(&DART.feed_motor, 2, 1, DJI_M2006, FEED_DIRECTION, 1.0f, 0);
-    const fp32 pid_feed_angle[3] = {FEED_ANGEL_PID_KP, FEED_ANGEL_PID_KI, FEED_ANGEL_PID_KD};
-    const fp32 pid_feed_speed[3] = {FEED_SPEED_PID_KP, FEED_SPEED_PID_KI, FEED_SPEED_PID_KD};
+    const fp32 pid_feed_angle[3] = {
+        DART_PARAM_CONFIG.feed_angel_pid_kp,
+        DART_PARAM_CONFIG.feed_angel_pid_ki,
+        DART_PARAM_CONFIG.feed_angel_pid_kd
+    };
+    const fp32 pid_feed_speed[3] = {
+        DART_PARAM_CONFIG.feed_speed_pid_kp,
+        DART_PARAM_CONFIG.feed_speed_pid_ki,
+        DART_PARAM_CONFIG.feed_speed_pid_kd
+    };
     PID_init(&DART.feed_angle_pid, PID_POSITION, pid_feed_angle, FEED_ANGEL_PID_MAX_OUT, FEED_ANGEL_PID_MAX_IOUT);
     PID_init(&DART.feed_speed_pid, PID_POSITION, pid_feed_speed, FEED_PID_MAX_OUT, FEED_PID_MAX_IOUT);
     DART.feed_last_time = osKernelSysTick() - CHANGE_TIME - 1;
@@ -245,8 +265,16 @@ void DartMainInit(void)
 
     /* ----- Trans（ID3，M3508） ----- */
     MotorInit(&DART.trans_motor, 3, 1, DJI_M3508, TRANS_DIRECTION, 1.0f, 0);
-    const fp32 pid_trans_angle[3] = {DART_ANGEL_PID_KP, DART_ANGEL_PID_KI, DART_ANGEL_PID_KD};
-    const fp32 pid_trans_speed[3] = {DART_SPEED_PID_KP, DART_SPEED_PID_KI, DART_SPEED_PID_KD};
+    const fp32 pid_trans_angle[3] = {
+        DART_PARAM_CONFIG.dart_angel_pid_kp,
+        DART_PARAM_CONFIG.dart_angel_pid_ki,
+        DART_PARAM_CONFIG.dart_angel_pid_kd
+    };
+    const fp32 pid_trans_speed[3] = {
+        DART_PARAM_CONFIG.dart_speed_pid_kp,
+        DART_PARAM_CONFIG.dart_speed_pid_ki,
+        DART_PARAM_CONFIG.dart_speed_pid_kd
+    };
     PID_init(&DART.trans_angle_pid, PID_POSITION, pid_trans_angle, DART_ANGEL_PID_MAX_OUT, DART_ANGEL_PID_MAX_IOUT);
     PID_init(&DART.trans_speed_pid, PID_POSITION, pid_trans_speed, DART_PID_MAX_OUT, DART_PID_MAX_IOUT);
     DART.trans_last_time = osKernelSysTick() - CHANGE_TIME - 1;
@@ -558,7 +586,7 @@ void DartMainSetMode(void)
     }
     else
     {
-        DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb + 11 * PI/2;//11
+        DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb + DART_PARAM_CONFIG.feed_angle_step1 * PI;
         DART.feed_step          = 1;
         DART.feed_move_flag     = 1;
         DART.feed_mode          = FEED_ANGEL;
@@ -589,7 +617,7 @@ void DartMainSetMode(void)
     }
     else
     {
-        DART.trans_ref.angle_ref = DART.trans_fdb.angle_fdb + 2 * PI;
+        DART.trans_ref.angle_ref = DART.trans_fdb.angle_fdb + DART_PARAM_CONFIG.trans_angle_step1 * PI;
         DART.trans_step          = 1;
         DART.trans_move_flag     = 1;
         DART.trans_mode          = TRANS_ANGEL;
@@ -768,7 +796,7 @@ void DartMainReference(void)
         break;
 
     case CHASSIS_ANGEL:
-        if (fabsf(theta_format(DART.chassis_ref.angle_ref - DART.chassis_fdb.angle_fdb)) > ARRIVE_THRESHOLD)
+        if (fabsf(theta_format(DART.chassis_ref.angle_ref - DART.chassis_fdb.angle_fdb)) > DART_PARAM_CONFIG.arrive_threshold)
             DART.chassis_move_flag = 1;
         else
             DART.chassis_move_flag = 0;
@@ -784,17 +812,17 @@ void DartMainReference(void)
     case FEED_STOP:
         DART.feed_ref.speed_ref = STOP_SPEED;
         if (DART.feed_step == 2 &&
-            osKernelSysTick() - DART.feed_delay_start >= 3000)
+            osKernelSysTick() - DART.feed_delay_start >= DART_PARAM_CONFIG.feed_delay_ms)
         {
-            DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb + 7*PI/2;//4
+            DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb + DART_PARAM_CONFIG.feed_angle_step2 * PI;
             DART.feed_step          = 3;
             DART.feed_move_flag     = 1;
             DART.feed_mode          = FEED_ANGEL;
         }
         else if (DART.feed_step == 4 &&
-                 osKernelSysTick() - DART.feed_delay_start >= 3000)
+                 osKernelSysTick() - DART.feed_delay_start >= DART_PARAM_CONFIG.feed_delay_ms)
         {
-            DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb - 9 * PI;//10
+            DART.feed_ref.angle_ref = DART.feed_fdb.angle_fdb + DART_PARAM_CONFIG.feed_angle_step3 * PI;
             DART.feed_step          = 5;
             DART.feed_move_flag     = 1;
             DART.feed_mode          = FEED_ANGEL;
@@ -802,7 +830,7 @@ void DartMainReference(void)
         break;
 
     case FEED_ANGEL:
-        if (fabsf(DART.feed_ref.angle_ref - DART.feed_fdb.angle_fdb) > ARRIVE_THRESHOLD)
+        if (fabsf(DART.feed_ref.angle_ref - DART.feed_fdb.angle_fdb) > DART_PARAM_CONFIG.arrive_threshold)
         {
             DART.feed_move_flag = 1;
         }
@@ -840,9 +868,9 @@ void DartMainReference(void)
     case TRANS_STOP:
         DART.trans_ref.speed_ref = STOP_SPEED;
         if (DART.trans_step == 2 &&
-            osKernelSysTick() - DART.trans_delay_start >= 3000)
+            osKernelSysTick() - DART.trans_delay_start >= DART_PARAM_CONFIG.trans_delay_ms)
         {
-            DART.trans_ref.angle_ref = DART.trans_fdb.angle_fdb - 2 * PI;
+            DART.trans_ref.angle_ref = DART.trans_fdb.angle_fdb + DART_PARAM_CONFIG.trans_angle_step2 * PI;
             DART.trans_step          = 3;
             DART.trans_move_flag     = 1;
             DART.trans_mode          = TRANS_ANGEL;
@@ -850,7 +878,7 @@ void DartMainReference(void)
         break;
 
     case TRANS_ANGEL:
-        if (fabsf(DART.trans_ref.angle_ref - DART.trans_fdb.angle_fdb) > ARRIVE_THRESHOLD)
+        if (fabsf(DART.trans_ref.angle_ref - DART.trans_fdb.angle_fdb) > DART_PARAM_CONFIG.arrive_threshold)
         {
             DART.trans_move_flag = 1;
         }
@@ -886,6 +914,36 @@ void DartMainReference(void)
  */
 void DartMainConsole(void)
 {
+    // PID参数热更新（每100个控制周期更新一次）
+    static uint32_t pid_update_counter = 0;
+    if (++pid_update_counter >= 100) {
+        pid_update_counter = 0;
+
+        // 更新Chassis PID参数
+        DART.chassis_speed_pid.Kp = DART_PARAM_CONFIG.chassis_speed_pid_kp;
+        DART.chassis_speed_pid.Ki = DART_PARAM_CONFIG.chassis_speed_pid_ki;
+        DART.chassis_speed_pid.Kd = DART_PARAM_CONFIG.chassis_speed_pid_kd;
+        DART.chassis_angle_pid.Kp = DART_PARAM_CONFIG.chassis_angel_pid_kp;
+        DART.chassis_angle_pid.Ki = DART_PARAM_CONFIG.chassis_angel_pid_ki;
+        DART.chassis_angle_pid.Kd = DART_PARAM_CONFIG.chassis_angel_pid_kd;
+
+        // 更新Feed PID参数
+        DART.feed_speed_pid.Kp = DART_PARAM_CONFIG.feed_speed_pid_kp;
+        DART.feed_speed_pid.Ki = DART_PARAM_CONFIG.feed_speed_pid_ki;
+        DART.feed_speed_pid.Kd = DART_PARAM_CONFIG.feed_speed_pid_kd;
+        DART.feed_angle_pid.Kp = DART_PARAM_CONFIG.feed_angel_pid_kp;
+        DART.feed_angle_pid.Ki = DART_PARAM_CONFIG.feed_angel_pid_ki;
+        DART.feed_angle_pid.Kd = DART_PARAM_CONFIG.feed_angel_pid_kd;
+
+        // 更新Trans PID参数
+        DART.trans_speed_pid.Kp = DART_PARAM_CONFIG.dart_speed_pid_kp;
+        DART.trans_speed_pid.Ki = DART_PARAM_CONFIG.dart_speed_pid_ki;
+        DART.trans_speed_pid.Kd = DART_PARAM_CONFIG.dart_speed_pid_kd;
+        DART.trans_angle_pid.Kp = DART_PARAM_CONFIG.dart_angel_pid_kp;
+        DART.trans_angle_pid.Ki = DART_PARAM_CONFIG.dart_angel_pid_ki;
+        DART.trans_angle_pid.Kd = DART_PARAM_CONFIG.dart_angel_pid_kd;
+    }
+
 #if DART_TRANS_ANGLE_TEST
     DART.chassis_motor.set.curr = 0.0f;
     DART.feed_motor.set.curr = 0.0f;
@@ -1037,10 +1095,10 @@ void DartMainConsole(void)
     else if (DART.feed_mode == FEED_ANGEL)
     {
         feed_delta               = DART.feed_ref.angle_ref - DART.feed_fdb.angle_fdb;
-        if (feed_delta > FEED_DELTA_MAX)
-            feed_delta = FEED_DELTA_MAX;
-        else if (feed_delta < -FEED_DELTA_MAX)
-            feed_delta = -FEED_DELTA_MAX;
+        if (feed_delta > DART_PARAM_CONFIG.feed_delta_max)
+            feed_delta = DART_PARAM_CONFIG.feed_delta_max;
+        else if (feed_delta < -DART_PARAM_CONFIG.feed_delta_max)
+            feed_delta = -DART_PARAM_CONFIG.feed_delta_max;
         DART.feed_ref.speed_ref  = PID_calc(&DART.feed_angle_pid, 0, feed_delta);
         DART.feed_motor.set.curr = PID_calc(&DART.feed_speed_pid,DART.feed_fdb.speed_fdb,DART.feed_ref.speed_ref);
     }
@@ -1054,10 +1112,10 @@ void DartMainConsole(void)
     else if (DART.trans_mode == TRANS_ANGEL)
     {
         trans_delta               = DART.trans_ref.angle_ref - DART.trans_fdb.angle_fdb;
-        if (trans_delta > FEED_DELTA_MAX)
-            trans_delta = FEED_DELTA_MAX;
-        else if (trans_delta < -FEED_DELTA_MAX)
-            trans_delta = -FEED_DELTA_MAX;
+        if (trans_delta > DART_PARAM_CONFIG.trans_delta_max)
+            trans_delta = DART_PARAM_CONFIG.trans_delta_max;
+        else if (trans_delta < -DART_PARAM_CONFIG.trans_delta_max)
+            trans_delta = -DART_PARAM_CONFIG.trans_delta_max;
         DART.trans_ref.speed_ref  = PID_calc(&DART.trans_angle_pid, 0, trans_delta);
         DART.trans_motor.set.curr = PID_calc(&DART.trans_speed_pid,DART.trans_fdb.speed_fdb,DART.trans_ref.speed_ref);
     }

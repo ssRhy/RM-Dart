@@ -33,6 +33,10 @@
 #include "gimbal.h"
 #include "IMU.h"
 
+#if (CHASSIS_TYPE == DART_CHASSIS)
+#include "dart_param_config.h"
+#endif
+
 #if INCLUDE_uxTaskGetStackHighWaterMark
 uint32_t usb_high_water;
 #endif
@@ -191,6 +195,11 @@ void usb_task(void const * argument)
         UsbReceiveData();
         GetCmdData();
         GetVirtualRcCtrlData();
+
+#if (CHASSIS_TYPE == DART_CHASSIS)
+        // 定期发送飞镖参数状态
+        DartParamConfigReport();
+#endif
 
         if (HAL_GetTick() - RECEIVE_TIME > USB_OFFLINE_THRESHOLD) {
             USB_OFFLINE = true;
@@ -486,6 +495,13 @@ static void UsbReceiveData(void)
                         DART_TRANS_ANGLE_TEST_RX_DEBUG.last_command = command;
                         DART_TRANS_ANGLE_TEST_RX_DEBUG.last_yaw_error_px = yaw_error_px;
                         DART_TRANS_ANGLE_TEST_RX_DEBUG.last_receive_tick = HAL_GetTick();
+                    } break;
+                    case DART_PARAM_CONFIG_RECEIVE_ID: {
+#if (CHASSIS_TYPE == DART_CHASSIS)
+                        // 处理飞镖参数配置命令（文本协议）
+                        DartParamConfigReceive(sof_address + HEADER_SIZE, data_len);
+                        RECEIVE_TIME = HAL_GetTick();
+#endif
                     } break;
                     default:
                         break;
